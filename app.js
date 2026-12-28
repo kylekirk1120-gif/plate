@@ -218,13 +218,16 @@ function renderToday() {
         ${items.length > 1 ? `<button class="copy" data-savemeal="${m}">Save as a meal to add again in one tap</button>` : ''}</div>`;
     }).join('')}
     <div class="card water"><div class="t">Water <span>${d.water} of ${g.water} cups</span></div>
-      ${Array.from({ length: Math.max(g.water, d.water + 1) }, (_, i) => `<button class="glass ${i < d.water ? 'full' : ''}" data-water="${i + 1}" aria-label="${i + 1} cups">${ICON.glass}</button>`).join('')}</div>`;
+      ${Array.from({ length: Math.max(g.water, d.water + 1) }, (_, i) => `<button class="glass ${i < d.water ? 'full' : ''}" data-water="${i + 1}" aria-label="${i + 1} cups">${ICON.glass}</button>`).join('')}</div>
+    <button class="btn ghost" id="send">Send to Fieldstone</button>
+    <p class="small dim">Choose OneDrive, and Fieldstone on your computer picks it up.</p>`;
 }
 $('#view-today').addEventListener('click', (e) => {
   const t = e.target.closest('button');
   if (!t) return;
   if (t.dataset.day) { day = addDays(day, +t.dataset.day); renderToday(); return; }
   if (t.dataset.go) { go(t.dataset.go); return; }
+  if (t.id === 'send') { shareLog(); return; }
   if (t.dataset.add) { openAdd(t.dataset.add); return; }
   if (t.dataset.entry) { const it = dayData(day).items.find((x) => x.id === t.dataset.entry); if (it) openPortion(it.food, { entry: it }); return; }
   if (t.dataset.copy) {
@@ -739,6 +742,13 @@ function renderMe() {
       <p class="small dim">${Object.values(S.days).filter((d) => d.items.length).length} days logged · ${S.myFoods.length} of your own foods · ${S.meals.length} saved meals</p>
       <p class="small dim" style="margin-bottom:0">Food data: USDA FoodData Central and Open Food Facts.</p></div>`;
 }
+// Saves everything except the API key, which stays on this phone.
+function shareLog() {
+  const { ai, ...log } = S;
+  const file = new File([JSON.stringify(log)], `plate-backup-${today()}.json`, { type: 'application/json' });
+  if (navigator.canShare?.({ files: [file] })) navigator.share({ files: [file], title: 'Plate backup' }).catch((err) => { if (err.name !== 'AbortError') toast(`Couldn't share it: ${err.message}`); });
+  else { const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+}
 $('#view-me').addEventListener('change', (e) => {
   const t = e.target;
   if (t.dataset.goal) { const v = Math.round(+t.value); if (v > 0) { S.goals[t.dataset.goal] = v; S.goals.set = true; save(); toast('Goal saved'); } else t.value = S.goals[t.dataset.goal]; }
@@ -750,13 +760,7 @@ $('#view-me').addEventListener('click', (e) => {
   if (!b) return;
   if (b.id === 'usesug') { const s = suggestGoals(S.profile); Object.assign(S.goals, { kcal: s.kcal, p: s.p, c: s.c, f: s.f, set: true }); save(); renderMe(); toast('Goals updated'); }
   if (b.id === 'aiclear') { S.ai.key = ''; save(); renderMe(); }
-  if (b.id === 'export') {
-    const blob = new Blob([JSON.stringify(S)], { type: 'application/json' });
-    const name = `plate-backup-${today()}.json`;
-    const file = new File([blob], name, { type: 'application/json' });
-    if (navigator.canShare?.({ files: [file] })) navigator.share({ files: [file], title: 'Plate backup' }).catch(() => {});
-    else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
-  }
+  if (b.id === 'export') shareLog();
   if (b.id === 'import') {
     const inp = document.createElement('input');
     inp.type = 'file'; inp.accept = 'application/json,.json';
@@ -765,7 +769,7 @@ $('#view-me').addEventListener('click', (e) => {
         const data = JSON.parse(await inp.files[0].text());
         if (!data || !data.v || !data.days) throw new Error();
         if (!confirm('Replace everything in Plate with this backup?')) return;
-        localStorage.setItem(STORE, JSON.stringify(data));
+        localStorage.setItem(STORE, JSON.stringify({ ...data, ai: S.ai.key ? S.ai : data.ai })); // backups no longer hold the API key
         S = load(); render(); toast('Backup restored');
       } catch (err) { toast("That file isn't a Plate backup"); }
     };

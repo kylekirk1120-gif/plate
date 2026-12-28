@@ -1,5 +1,5 @@
 // Plate offline support. Bump VERSION whenever app files change so phones pick up the update.
-const VERSION = 'plate-v1';
+const VERSION = 'plate-v2';
 const SHELL = ['./', 'index.html', 'app.js', 'styles.css', 'manifest.webmanifest', 'data/foods.json', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 const LIBS = 'plate-libs-v1'; // scanner and Claude SDK: large, fetched on first use, kept across updates
 

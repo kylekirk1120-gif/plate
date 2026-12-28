@@ -218,16 +218,13 @@ function renderToday() {
         ${items.length > 1 ? `<button class="copy" data-savemeal="${m}">Save as a meal to add again in one tap</button>` : ''}</div>`;
     }).join('')}
     <div class="card water"><div class="t">Water <span>${d.water} of ${g.water} cups</span></div>
-      ${Array.from({ length: Math.max(g.water, d.water + 1) }, (_, i) => `<button class="glass ${i < d.water ? 'full' : ''}" data-water="${i + 1}" aria-label="${i + 1} cups">${ICON.glass}</button>`).join('')}</div>
-    <button class="btn ghost" id="send">Send to Fieldstone</button>
-    <p class="small dim">Choose OneDrive, and Fieldstone on your computer picks it up.</p>`;
+      ${Array.from({ length: Math.max(g.water, d.water + 1) }, (_, i) => `<button class="glass ${i < d.water ? 'full' : ''}" data-water="${i + 1}" aria-label="${i + 1} cups">${ICON.glass}</button>`).join('')}</div>`;
 }
 $('#view-today').addEventListener('click', (e) => {
   const t = e.target.closest('button');
   if (!t) return;
   if (t.dataset.day) { day = addDays(day, +t.dataset.day); renderToday(); return; }
   if (t.dataset.go) { go(t.dataset.go); return; }
-  if (t.id === 'send') { shareLog(); return; }
   if (t.dataset.add) { openAdd(t.dataset.add); return; }
   if (t.dataset.entry) { const it = dayData(day).items.find((x) => x.id === t.dataset.entry); if (it) openPortion(it.food, { entry: it }); return; }
   if (t.dataset.copy) {
